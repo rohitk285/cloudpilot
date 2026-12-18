@@ -1,0 +1,31 @@
+name: cloudpilot
+services:
+  backend:
+    image: cloudpilot-backend:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      CLOUDPILOT_EXECUTION_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${CLOUDPILOT_API_PORT:-8002}:8001"
+    volumes:
+      - app-data:/app/data/local
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/api/dataset', timeout=5)" ]
+      interval: 10s
+      timeout: 6s
+      start_period: 60s
+      retries: 12
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${CLOUDPILOT_WEB_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  app-data:
